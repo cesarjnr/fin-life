@@ -1,6 +1,16 @@
 import { Injectable } from '@nestjs/common';
 
-import { addDays, compareAsc, format, startOfMonth, startOfYear, subDays, subMonths, subYears } from 'date-fns';
+import {
+  addDays,
+  compareAsc,
+  endOfDay,
+  format,
+  startOfMonth,
+  startOfYear,
+  subDays,
+  subMonths,
+  subYears
+} from 'date-fns';
 
 @Injectable()
 export class DateHelper {
@@ -12,18 +22,6 @@ export class DateHelper {
 
   public format(date: Date, pattern: string): string {
     return format(date, pattern);
-  }
-
-  public startOfMonth(date: Date): Date {
-    return startOfMonth(date);
-  }
-
-  public addDays(date: Date, days: number): Date {
-    return addDays(date, days);
-  }
-
-  public subtractDays(date: Date, days: number): Date {
-    return subDays(date, days);
   }
 
   public isBefore(firstDate: Date, secondDate: Date): boolean {
@@ -48,6 +46,14 @@ export class DateHelper {
     return filledDate;
   }
 
+  public addDays(date: Date, days: number): Date {
+    return addDays(date, days);
+  }
+
+  public subtractDays(date: Date, days: number): Date {
+    return subDays(date, days);
+  }
+
   public subtractMonths(date: Date, months: number): Date {
     return subMonths(date, months);
   }
@@ -56,7 +62,15 @@ export class DateHelper {
     return subYears(date, years);
   }
 
+  public startOfMonth(date: Date): Date {
+    return startOfMonth(date);
+  }
+
   public startOfYear(date: Date): Date {
     return startOfYear(date);
+  }
+
+  public endOfDay(date: Date): Date {
+    return endOfDay(date);
   }
 }

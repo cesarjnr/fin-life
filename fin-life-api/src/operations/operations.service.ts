@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Repository } from 'typeorm';
 
 import { Operation, OperationTypes } from './operation.entity';
@@ -14,6 +15,7 @@ import { PortfolioAsset } from '../portfoliosAssets/portfolioAsset.entity';
 import { Asset, AssetClasses } from '../assets/asset.entity';
 import { GetRequestResponse } from '../common/dto/request';
 import { normalizePaginationParams } from 'src/common/helpers/request.helper';
+import { QUOTAS_OUTDATED_EVENT, QuotasOutdatedPayload } from '../quotas/quotas.events';
 
 interface OperationCsvRow {
   Action: OperationTypes;
@@ -38,7 +40,8 @@ export class OperationsService {
     private readonly assetHistoricalPricesService: AssetHistoricalPricesService,
     private readonly filesService: FilesService,
     private readonly currencyHelper: CurrencyHelper,
-    private readonly dateHelper: DateHelper
+    private readonly dateHelper: DateHelper,
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   public async create(portfolioId: number, createOperationDto: CreateOperationDto): Promise<Operation> {
@@ -80,6 +83,8 @@ export class OperationsService {
 
       await manager.save(operation);
     });
+
+    this.markQuotasOutdated(portfolioId);
 
     return operation;
   }
@@ -164,6 +169,8 @@ export class OperationsService {
       await manager.save(operations);
     });
 
+    this.markQuotasOutdated(portfolioId);
+
     return operations;
   }
 
@@ -237,6 +244,8 @@ export class OperationsService {
 
       await manager.remove(operation);
     });
+
+    this.markQuotasOutdated(operation.portfolioAsset.portfolioId);
   }
 
   public async find(id: number): Promise<Operation> {
@@ -267,6 +276,10 @@ export class OperationsService {
     }
 
     return adjustedOperation;
+  }
+
+  private markQuotasOutdated(portfolioId: number): void {
+    this.eventEmitter.emit(QUOTAS_OUTDATED_EVENT, { portfolioId } satisfies QuotasOutdatedPayload);
   }
 
   private validateOperation(asset: Asset, createOperationDto: CreateOperationDto): void {
@@ -316,8 +329,7 @@ export class OperationsService {
     let total = createOperationDto.total;
     const feesToBeUsed =
       createOperationDto.fees && asset.class !== AssetClasses.Cryptocurrency ? createOperationDto.fees : 0;
-    const taxesToBeUsed =
-      createOperationDto.taxes && asset.class !== AssetClasses.Cryptocurrency ? createOperationDto.taxes : 0;
+    const taxesToBeUsed = createOperationDto.taxes ? createOperationDto.taxes : 0;
 
     if (!asset.index) {
       total = createOperationDto.quantity * price;

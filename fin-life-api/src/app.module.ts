@@ -25,6 +25,7 @@ import { ChartsModule } from './charts/charts.module';
 import { CommentsModule } from './comments/comments.module';
 import { MarketIndexesModule } from './marketIndexes/marketIndexes.module';
 import { StartupModule } from './startup/startup.module';
+import { QuotasModule } from './quotas/quotas.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { StartupModule } from './startup/startup.module';
     AuthModule,
     ChartsModule,
     CommentsModule,
+    QuotasModule,
     StartupModule
   ],
   providers: [

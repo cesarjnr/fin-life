@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { OnEvent } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { MoreThan, Repository } from 'typeorm';
 
 import { PortfolioAsset } from './portfolioAsset.entity';
@@ -26,6 +26,7 @@ import { AssetHistoricalPricesService } from '../assetHistoricalPrices/assetHist
 import { DateHelper } from '../common/helpers/date.helper';
 import { PortfolioAssetEventTypes } from 'src/portfoliosAssetsEvents/portfolioAssetEvent.entity';
 import { PortfoliosService } from '../portfolios/portfolios.service';
+import { QUOTAS_OUTDATED_EVENT, QuotasOutdatedPayload } from '../quotas/quotas.events';
 
 interface PortfolioAssetProfitability {
   profitability: number;
@@ -48,7 +49,8 @@ export class PortfoliosAssetsService {
     private readonly marketIndexesService: MarketIndexesService,
     private readonly operationsFxRatesService: OperationsFxRatesService,
     private readonly assetHistoricalPricesService: AssetHistoricalPricesService,
-    private readonly portfoliosService: PortfoliosService
+    private readonly portfoliosService: PortfoliosService,
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   @OnEvent('splits.synchronized')
@@ -206,7 +208,7 @@ export class PortfoliosAssetsService {
     });
     const assetIds = portfoliosAssets.map((portfolioAsset) => portfolioAsset.assetId);
     const startOfMonth = this.dateHelper.startOfMonth(new Date()).toISOString();
-    const yesterday = this.dateHelper.subtractDays(new Date(), 1).toISOString();
+    const yesterday = this.dateHelper.endOfDay(this.dateHelper.subtractDays(new Date(), 1)).toISOString();
     const { data: assetHistoricalPrices } = await this.assetHistoricalPricesService.get({
       assetIds,
       from: startOfMonth,
@@ -298,6 +300,10 @@ export class PortfoliosAssetsService {
       await entityManager.delete(Operation, { portfolioAssetId: portfolioAsset.id });
       await entityManager.delete(PortfolioAsset, { id: portfolioAsset.id });
     });
+
+    this.eventEmitter.emit(QUOTAS_OUTDATED_EVENT, {
+      portfolioId: portfolioAsset.portfolioId
+    } satisfies QuotasOutdatedPayload);
   }
 
   public async find(id: number, findPortfolioAssetDto?: FindPortfolioAssetDto): Promise<PortfolioAsset> {

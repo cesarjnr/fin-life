@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Repository } from 'typeorm';
 
 import { PortfolioAssetEvent, PortfolioAssetEventTypes } from './portfolioAssetEvent.entity';
@@ -20,6 +21,7 @@ import { Currencies } from '../common/enums/number';
 import { MarketIndexHistoricalDataService } from '../marketIndexHistoricalData/marketIndexHistoricalData.service';
 import { DateHelper } from '../common/helpers/date.helper';
 import { MarketIndexesService } from '../marketIndexes/marketIndexes.service';
+import { QUOTAS_OUTDATED_EVENT, QuotasOutdatedPayload } from '../quotas/quotas.events';
 
 @Injectable()
 export class PortfoliosAssetsEventsService {
@@ -33,7 +35,8 @@ export class PortfoliosAssetsEventsService {
     private readonly filesService: FilesService,
     private readonly portfoliosAssetsService: PortfoliosAssetsService,
     private readonly marketIndexesService: MarketIndexesService,
-    private readonly marketIndexHistoricalDataService: MarketIndexHistoricalDataService
+    private readonly marketIndexHistoricalDataService: MarketIndexHistoricalDataService,
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   public async create(
@@ -67,13 +70,14 @@ export class PortfoliosAssetsEventsService {
 
     this.applyEventToPortfolioAsset(portfolioAsset, type, quantity, portfolioAssetEvent.total);
 
-    return await this.portfoliosAssetsEventsRepository.manager.transaction(async (manager) => {
+    await this.portfoliosAssetsEventsRepository.manager.transaction(async (manager) => {
       await manager.save([portfolioAssetEvent, portfolioAsset]);
-
-      this.logger.log('[create] Portfolio asset event successfully created');
-
-      return portfolioAssetEvent;
     });
+
+    this.logger.log('[create] Portfolio asset event successfully created');
+    this.markQuotasOutdated(portfolioAsset.portfolioId);
+
+    return portfolioAssetEvent;
   }
 
   public async import(portfolioAssetId: number, file: Express.Multer.File): Promise<PortfolioAssetEvent[]> {
@@ -117,6 +121,8 @@ export class PortfoliosAssetsEventsService {
     await this.portfoliosAssetsEventsRepository.manager.transaction(async (manager) => {
       await manager.save([...portfolioAssetEvents, portfolioAsset]);
     });
+
+    this.markQuotasOutdated(portfolioAsset.portfolioId);
 
     return portfolioAssetEvents;
   }
@@ -246,6 +252,10 @@ export class PortfoliosAssetsEventsService {
 
   //   await this.portfoliosAssetsEventsRepository.delete(id);
   // }
+
+  private markQuotasOutdated(portfolioId: number): void {
+    this.eventEmitter.emit(QUOTAS_OUTDATED_EVENT, { portfolioId } satisfies QuotasOutdatedPayload);
+  }
 
   private applyEventToPortfolioAsset(
     portfolioAsset: PortfolioAsset,
