@@ -55,7 +55,7 @@ export class createBuysSellsTable1681066339531 implements MigrationInterface {
           {
             name: 'exchange_rate',
             type: 'decimal',
-            default: 0
+            isNullable: true
           },
           {
             name: 'currency',

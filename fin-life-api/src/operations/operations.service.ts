@@ -65,11 +65,12 @@ export class OperationsService {
       createOperationDto.fees || 0,
       createOperationDto.taxes || 0,
       total,
-      0,
       asset.currency
     );
     const adjustedOperation = this.adjustOperationBySplitsAndGroupings(operation, asset);
     let portfolioAsset = await this.findOpenPortfolioAsset(portfolioId, assetId);
+
+    console.log({ adjustedOperation, portfolioAsset, total: adjustedOperation.price * portfolioAsset.quantity });
 
     portfolioAsset = await this.createOrUpdatePortfolioAsset(adjustedOperation, asset, portfolioId, portfolioAsset);
 
@@ -133,7 +134,6 @@ export class OperationsService {
             parsedFees,
             parsedTaxes,
             total,
-            0,
             asset.currency
           );
           const adjustedOperation = this.adjustOperationBySplitsAndGroupings(operation, asset);

@@ -23,7 +23,7 @@ export interface Operation {
   id: number;
   currency: Currencies;
   date: string;
-  exchangeRate: number;
+  exchangeRate?: number;
   fees: number;
   institution: string;
   portfolioAsset: PortfolioAsset;

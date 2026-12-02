@@ -36,8 +36,8 @@ export class Operation {
   @Column({ type: 'decimal', transformer })
   total: number;
 
-  @Column({ name: 'exchange_rate', type: 'decimal', default: 0, transformer })
-  exchangeRate: number;
+  @Column({ name: 'exchange_rate', type: 'decimal', nullable: true, transformer })
+  exchangeRate?: number;
 
   @Column()
   type: OperationTypes;
@@ -61,8 +61,8 @@ export class Operation {
     fees: number,
     taxes: number,
     total: number,
-    exchangeRate: number,
     currency: Currencies,
+    exchangeRate?: number,
     portfolioAssetId?: number
   ) {
     this.quantity = quantity;
@@ -73,8 +73,8 @@ export class Operation {
     this.fees = fees || 0;
     this.taxes = taxes || 0;
     this.total = total;
-    this.exchangeRate = exchangeRate;
     this.currency = currency;
+    this.exchangeRate = exchangeRate;
     this.portfolioAssetId = portfolioAssetId;
   }
 }
